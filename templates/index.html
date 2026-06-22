@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ComplianceIQ — E-Commerce Compliance Checker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2332;
+    --border: #1e2d3d;
+    --accent: #3b82f6;
+    --accent2: #06b6d4;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #f59e0b;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --font: 'Space Grotesk', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:var(--font); min-height:100vh; overflow-x:hidden; }
+
+  /* Grid background */
+  body::before {
+    content:''; position:fixed; inset:0;
+    background-image: linear-gradient(var(--border) 1px, transparent 1px),
+                      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 60px 60px;
+    opacity:0.4; pointer-events:none; z-index:0;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; position:relative; z-index:1; }
+
+  /* NAV */
+  nav { border-bottom:1px solid var(--border); padding: 18px 0; }
+  .nav-inner { display:flex; align-items:center; justify-content:space-between; }
+  .logo { display:flex; align-items:center; gap:10px; font-size:1.2rem; font-weight:700; letter-spacing:-0.5px; }
+  .logo-icon { width:36px; height:36px; background:linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; }
+  .logo span { color:var(--accent); }
+  .nav-badge { font-size:0.7rem; background:var(--surface2); border:1px solid var(--border);
+    padding:4px 10px; border-radius:20px; color:var(--muted); font-family:var(--mono); }
+
+  /* HERO */
+  .hero { padding: 80px 0 60px; text-align:center; }
+  .hero-tag { display:inline-flex; align-items:center; gap:6px; font-size:0.75rem; font-family:var(--mono);
+    color:var(--accent2); background:rgba(6,182,212,0.1); border:1px solid rgba(6,182,212,0.25);
+    padding:5px 14px; border-radius:20px; margin-bottom:24px; letter-spacing:1px; }
+  .hero-tag::before { content:''; width:6px; height:6px; border-radius:50%; background:var(--accent2); 
+    animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  h1 { font-size: clamp(2.2rem, 5vw, 3.5rem); font-weight:700; line-height:1.15; letter-spacing:-1.5px;
+    margin-bottom:20px; }
+  h1 em { font-style:normal; background:linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+  .hero-sub { font-size:1.05rem; color:var(--muted); max-width:560px; margin:0 auto 48px; line-height:1.7; }
+
+  /* SCAN BOX */
+  .scan-box { background:var(--surface); border:1px solid var(--border); border-radius:20px;
+    padding:36px; max-width:680px; margin:0 auto; box-shadow:0 0 60px rgba(59,130,246,0.08); }
+  .scan-label { font-size:0.8rem; font-family:var(--mono); color:var(--muted); letter-spacing:1px;
+    text-transform:uppercase; margin-bottom:12px; }
+  .input-row { display:flex; gap:12px; }
+  .url-input { flex:1; background:var(--surface2); border:1px solid var(--border); border-radius:12px;
+    padding:14px 18px; color:var(--text); font-family:var(--mono); font-size:0.95rem; outline:none;
+    transition:border-color 0.2s; }
+  .url-input:focus { border-color:var(--accent); }
+  .url-input::placeholder { color:var(--muted); }
+  .scan-btn { background:linear-gradient(135deg, var(--accent), var(--accent2)); border:none;
+    border-radius:12px; padding:14px 28px; color:#fff; font-family:var(--font); font-weight:600;
+    font-size:0.95rem; cursor:pointer; white-space:nowrap; transition:opacity 0.2s, transform 0.1s; }
+  .scan-btn:hover { opacity:0.9; transform:translateY(-1px); }
+  .scan-btn:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+  .scan-options { display:flex; gap:20px; margin-top:16px; flex-wrap:wrap; }
+  .opt-chip { display:flex; align-items:center; gap:6px; font-size:0.8rem; color:var(--muted); cursor:pointer; }
+  .opt-chip input { accent-color:var(--accent); }
+
+  /* STATS ROW */
+  .stats-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px,1fr)); gap:16px; margin:60px 0 40px; }
+  .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:24px;
+    text-align:center; }
+  .stat-num { font-size:2rem; font-weight:700; font-family:var(--mono); color:var(--accent); }
+  .stat-label { font-size:0.8rem; color:var(--muted); margin-top:4px; }
+
+  /* LOADING */
+  #loading { display:none; text-align:center; padding:60px 0; }
+  .spinner { width:48px; height:48px; border:3px solid var(--border); border-top-color:var(--accent);
+    border-radius:50%; animation:spin 0.8s linear infinite; margin:0 auto 20px; }
+  @keyframes spin { to { transform:rotate(360deg) } }
+  .loading-text { font-size:0.95rem; color:var(--muted); font-family:var(--mono); }
+  .loading-steps { margin-top:16px; display:flex; flex-direction:column; gap:8px; align-items:center; }
+  .loading-step { font-size:0.8rem; color:var(--muted); display:flex; align-items:center; gap:8px; }
+  .loading-step.active { color:var(--accent2); }
+  .loading-step::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
+
+  /* RESULTS */
+  #results { display:none; }
+  .results-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+    gap:16px; margin-bottom:32px; }
+  .score-hero { display:flex; align-items:center; gap:24px; }
+  .score-circle { width:100px; height:100px; border-radius:50%; display:flex; align-items:center;
+    justify-content:center; flex-direction:column; font-weight:700; border:3px solid; }
+  .score-num { font-size:2rem; font-family:var(--mono); line-height:1; }
+  .score-label { font-size:0.65rem; letter-spacing:1px; color:var(--muted); text-transform:uppercase; }
+  .score-info h2 { font-size:1.5rem; font-weight:700; letter-spacing:-0.5px; }
+  .score-info p { color:var(--muted); font-size:0.9rem; margin-top:4px; font-family:var(--mono); }
+  .risk-badge { display:inline-flex; padding:4px 14px; border-radius:20px; font-size:0.8rem; font-weight:600; }
+  .risk-Low { background:rgba(34,197,94,0.15); color:var(--green); border:1px solid rgba(34,197,94,0.3); }
+  .risk-Medium { background:rgba(245,158,11,0.15); color:var(--yellow); border:1px solid rgba(245,158,11,0.3); }
+  .risk-High { background:rgba(239,68,68,0.15); color:var(--red); border:1px solid rgba(239,68,68,0.3); }
+
+  .download-btn { background:var(--surface); border:1px solid var(--border); border-radius:12px;
+    padding:12px 22px; color:var(--text); font-family:var(--font); font-size:0.9rem; cursor:pointer;
+    display:flex; align-items:center; gap:8px; transition:border-color 0.2s; text-decoration:none; }
+  .download-btn:hover { border-color:var(--accent); color:var(--accent); }
+
+  /* SUMMARY CARDS */
+  .summary-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:32px; }
+  .summary-card { border-radius:16px; padding:20px; text-align:center; border:1px solid; }
+  .summary-card.pass { background:rgba(34,197,94,0.08); border-color:rgba(34,197,94,0.25); }
+  .summary-card.fail { background:rgba(239,68,68,0.08); border-color:rgba(239,68,68,0.25); }
+  .summary-card.warn { background:rgba(245,158,11,0.08); border-color:rgba(245,158,11,0.25); }
+  .summary-card .num { font-size:2.5rem; font-weight:700; font-family:var(--mono); }
+  .summary-card.pass .num { color:var(--green); }
+  .summary-card.fail .num { color:var(--red); }
+  .summary-card.warn .num { color:var(--yellow); }
+  .summary-card .lbl { font-size:0.8rem; color:var(--muted); margin-top:4px; }
+
+  /* CATEGORY TABS */
+  .tab-bar { display:flex; gap:8px; margin-bottom:24px; overflow-x:auto; padding-bottom:4px; flex-wrap:wrap; }
+  .tab { padding:8px 18px; border-radius:8px; border:1px solid var(--border); background:var(--surface);
+    color:var(--muted); font-size:0.85rem; cursor:pointer; white-space:nowrap; transition:all 0.2s; }
+  .tab.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .tab:hover:not(.active) { border-color:var(--muted); color:var(--text); }
+
+  /* CHECK CARDS */
+  .checks-container { display:flex; flex-direction:column; gap:10px; }
+  .check-card { background:var(--surface); border:1px solid var(--border); border-radius:14px;
+    padding:18px 20px; display:grid; grid-template-columns:auto 1fr auto; gap:16px; align-items:start;
+    transition:border-color 0.2s; }
+  .check-card:hover { border-color:#2d3f55; }
+  .check-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center;
+    justify-content:center; font-size:16px; flex-shrink:0; }
+  .check-icon.pass { background:rgba(34,197,94,0.15); }
+  .check-icon.fail { background:rgba(239,68,68,0.15); }
+  .check-icon.warning { background:rgba(245,158,11,0.15); }
+  .check-name { font-weight:600; font-size:0.95rem; margin-bottom:4px; }
+  .check-msg { font-size:0.85rem; color:var(--muted); line-height:1.5; }
+  .check-rec { font-size:0.82rem; color:var(--accent2); margin-top:6px; line-height:1.5;
+    display:flex; gap:6px; }
+  .check-rec::before { content:'→'; flex-shrink:0; }
+  .status-pill { font-size:0.75rem; font-weight:600; padding:4px 10px; border-radius:20px;
+    font-family:var(--mono); white-space:nowrap; }
+  .status-pill.pass { background:rgba(34,197,94,0.15); color:var(--green); }
+  .status-pill.fail { background:rgba(239,68,68,0.15); color:var(--red); }
+  .status-pill.warning { background:rgba(245,158,11,0.15); color:var(--yellow); }
+
+  /* SECTION TITLE */
+  .section-title { font-size:0.75rem; font-family:var(--mono); color:var(--muted); letter-spacing:1.5px;
+    text-transform:uppercase; margin-bottom:16px; display:flex; align-items:center; gap:10px; }
+  .section-title::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  /* FEATURES */
+  .features { padding:60px 0; }
+  .features-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px,1fr)); gap:20px; margin-top:40px; }
+  .feature-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:28px; }
+  .feature-icon { font-size:2rem; margin-bottom:16px; }
+  .feature-title { font-weight:600; font-size:1rem; margin-bottom:8px; }
+  .feature-desc { font-size:0.85rem; color:var(--muted); line-height:1.6; }
+  .feature-tags { display:flex; gap:6px; flex-wrap:wrap; margin-top:14px; }
+  .ftag { font-size:0.7rem; font-family:var(--mono); padding:3px 8px; border-radius:6px;
+    background:var(--surface2); color:var(--muted); border:1px solid var(--border); }
+
+  /* FOOTER */
+  footer { border-top:1px solid var(--border); padding:32px 0; text-align:center;
+    color:var(--muted); font-size:0.85rem; margin-top:80px; }
+
+  .hidden { display:none !important; }
+
+  @media (max-width:600px) {
+    .input-row { flex-direction:column; }
+    .summary-grid { grid-template-columns:1fr; }
+    .check-card { grid-template-columns:auto 1fr; }
+    .check-card .status-pill { grid-column:2; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="container nav-inner">
+    <div class="logo">
+      <div class="logo-icon">🛡️</div>
+      Compliance<span>IQ</span>
+    </div>
+    <div class="nav-badge">v1.0 • E-Commerce</div>
+  </div>
+</nav>
+
+<main>
+  <div class="container">
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-tag">AUTOMATED COMPLIANCE SCANNER</div>
+      <h1>Is your store <em>legally<br/>compliant</em>?</h1>
+      <p class="hero-sub">Instantly scan your e-commerce site against GDPR, PCI-DSS, CCPA, WCAG, Cookie Law & Consumer Rights regulations.</p>
+
+      <div class="scan-box">
+        <div class="scan-label">// Enter your store URL</div>
+        <div class="input-row">
+          <input class="url-input" id="urlInput" type="text" placeholder="https://yourstore.com" autocomplete="off"/>
+          <button class="scan-btn" id="scanBtn" onclick="startScan()">▶ Run Scan</button>
+        </div>
+        <div class="scan-options">
+          <label class="opt-chip"><input type="checkbox" checked id="chkGDPR"/> GDPR</label>
+          <label class="opt-chip"><input type="checkbox" checked id="chkPCI"/> PCI-DSS</label>
+          <label class="opt-chip"><input type="checkbox" checked id="chkWCAG"/> WCAG</label>
+          <label class="opt-chip"><input type="checkbox" checked id="chkCookie"/> Cookie Law</label>
+          <label class="opt-chip"><input type="checkbox" checked id="chkConsumer"/> Consumer Rights</label>
+        </div>
+      </div>
+    </section>
+
+    <!-- STATS -->
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-num">50+</div><div class="stat-label">Compliance Checks</div></div>
+      <div class="stat-card"><div class="stat-num">7</div><div class="stat-label">Regulation Frameworks</div></div>
+      <div class="stat-card"><div class="stat-num">PDF</div><div class="stat-label">Audit Reports</div></div>
+      <div class="stat-card"><div class="stat-num">Free</div><div class="stat-label">No Account Needed</div></div>
+    </div>
+
+    <!-- LOADING -->
+    <div id="loading">
+      <div class="spinner"></div>
+      <div class="loading-text">Scanning your store...</div>
+      <div class="loading-steps" id="loadingSteps">
+        <div class="loading-step active" id="step1">Crawling website pages</div>
+        <div class="loading-step" id="step2">Checking HTTPS & security headers</div>
+        <div class="loading-step" id="step3">Analyzing privacy & cookie policy</div>
+        <div class="loading-step" id="step4">Running 50+ compliance checks</div>
+        <div class="loading-step" id="step5">Generating compliance report</div>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="results">
+
+      <!-- Demo mode notice -->
+      <div id="demoBanner" style="display:none; align-items:center; gap:14px; background:rgba(245,158,11,0.1);
+        border:1px solid rgba(245,158,11,0.35); border-radius:14px; padding:16px 20px; margin-bottom:24px;">
+        <span style="font-size:1.5rem;">⚠️</span>
+        <div>
+          <div style="font-weight:600; color:#f59e0b; margin-bottom:3px;">Demo Mode — No Internet Access Detected</div>
+          <div style="font-size:0.85rem; color:var(--muted); line-height:1.5;">
+            Your server cannot reach the internet, so this scan is based on <strong style="color:var(--text);">simulated compliance data</strong> for a typical e-commerce site.
+            To scan a real site, make sure your machine has internet access, then restart the app and try again.
+          </div>
+        </div>
+      </div>
+
+      <div class="results-header">
+        <div class="score-hero">
+          <div class="score-circle" id="scoreCircle">
+            <div class="score-num" id="scoreNum">--</div>
+            <div class="score-label">/ 100</div>
+          </div>
+          <div class="score-info">
+            <h2 id="scoreTitle">Compliance Score</h2>
+            <p id="scannedUrl"></p>
+            <span class="risk-badge" id="riskBadge"></span>
+          </div>
+        </div>
+        <a class="download-btn" id="downloadBtn" href="#" target="_blank">
+          📄 Download PDF Report
+        </a>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-card pass"><div class="num" id="numPass">0</div><div class="lbl">✓ Passed</div></div>
+        <div class="summary-card fail"><div class="num" id="numFail">0</div><div class="lbl">✗ Failed</div></div>
+        <div class="summary-card warn"><div class="num" id="numWarn">0</div><div class="lbl">⚠ Warnings</div></div>
+      </div>
+
+      <div class="section-title">Compliance Checks</div>
+      <div class="tab-bar" id="tabBar"></div>
+      <div class="checks-container" id="checksContainer"></div>
+    </div>
+
+    <!-- FEATURES -->
+    <section class="features">
+      <div class="section-title">What we check</div>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon">🔒</div>
+          <div class="feature-title">GDPR & Privacy</div>
+          <div class="feature-desc">Privacy policy, user consent, data collection disclosures, right to erasure, and data breach policies.</div>
+          <div class="feature-tags"><span class="ftag">GDPR</span><span class="ftag">CCPA</span><span class="ftag">PDPA</span></div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">💳</div>
+          <div class="feature-title">Payment Security</div>
+          <div class="feature-desc">PCI-DSS compliance, trusted payment processors, secure checkout, and card data handling.</div>
+          <div class="feature-tags"><span class="ftag">PCI-DSS</span><span class="ftag">SSL</span><span class="ftag">TLS</span></div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🍪</div>
+          <div class="feature-title">Cookie Law</div>
+          <div class="feature-desc">Cookie consent banners, cookie policy pages, and opt-in/opt-out mechanisms.</div>
+          <div class="feature-tags"><span class="ftag">ePrivacy</span><span class="ftag">GDPR Art.6</span></div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">♿</div>
+          <div class="feature-title">Accessibility</div>
+          <div class="feature-desc">WCAG 2.1 checks — alt text, language attributes, mobile viewport, and keyboard navigation.</div>
+          <div class="feature-tags"><span class="ftag">WCAG 2.1</span><span class="ftag">ADA</span><span class="ftag">EAA</span></div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🛍️</div>
+          <div class="feature-title">Consumer Rights</div>
+          <div class="feature-desc">Return & refund policies, shipping info, Terms & Conditions, and 14-day withdrawal rights.</div>
+          <div class="feature-tags"><span class="ftag">EU CRD</span><span class="ftag">FTC</span></div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🛡️</div>
+          <div class="feature-title">Security Headers</div>
+          <div class="feature-desc">Content-Security-Policy, X-Frame-Options, HSTS, Referrer-Policy and more.</div>
+          <div class="feature-tags"><span class="ftag">CSP</span><span class="ftag">HSTS</span><span class="ftag">XFO</span></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer>
+  <div class="container">
+    <p>ComplianceIQ • Automated E-Commerce Compliance Scanner • For informational purposes only. Consult a legal professional for binding advice.</p>
+  </div>
+</footer>
+
+<script>
+let currentScanId = null;
+let allChecks = {};
+
+async function startScan() {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) { alert('Please enter a URL.'); return; }
+
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('scanBtn').disabled = true;
+
+  // Animate loading steps
+  const steps = ['step1','step2','step3','step4','step5'];
+  let i = 0;
+  const stepInterval = setInterval(() => {
+    steps.forEach(s => document.getElementById(s).classList.remove('active'));
+    if (i < steps.length) document.getElementById(steps[i]).classList.add('active');
+    i++;
+  }, 1200);
+
+  try {
+    const resp = await fetch('/scan', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({url})
+    });
+    const data = await resp.json();
+    clearInterval(stepInterval);
+
+    if (data.error) { alert('Error: ' + data.error); return; }
+    renderResults(data);
+  } catch(e) {
+    clearInterval(stepInterval);
+    alert('Scan failed: ' + e.message);
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('scanBtn').disabled = false;
+  }
+}
+
+function renderResults(data) {
+  currentScanId = data.scan_id;
+  const score = data.score;
+
+  // Score circle
+  const circle = document.getElementById('scoreCircle');
+  const color = score >= 80 ? '#22c55e' : score >= 50 ? '#f59e0b' : '#ef4444';
+  circle.style.borderColor = color;
+  circle.style.color = color;
+  document.getElementById('scoreNum').textContent = score;
+  document.getElementById('scoreTitle').textContent = score >= 80 ? 'Good Compliance' : score >= 50 ? 'Needs Improvement' : 'Critical Issues Found';
+  document.getElementById('scannedUrl').textContent = data.url;
+
+  const risk = data.risk;
+  const badge = document.getElementById('riskBadge');
+  badge.textContent = risk + ' Risk';
+  badge.className = 'risk-badge risk-' + risk;
+
+  document.getElementById('numPass').textContent = data.passed;
+  document.getElementById('numFail').textContent = data.failed;
+  document.getElementById('numWarn').textContent = data.warnings;
+
+  // Demo mode banner
+  const demoBanner = document.getElementById('demoBanner');
+  if (data.demo_mode) {
+    demoBanner.style.display = 'flex';
+  } else {
+    demoBanner.style.display = 'none';
+  }
+
+  // Download link
+  document.getElementById('downloadBtn').href = '/report/' + currentScanId;
+
+  // Build tabs
+  allChecks = data.categories;
+  const tabBar = document.getElementById('tabBar');
+  tabBar.innerHTML = '';
+  const allTab = document.createElement('div');
+  allTab.className = 'tab active';
+  allTab.textContent = `All (${data.total_checks})`;
+  allTab.onclick = () => renderChecks('all');
+  tabBar.appendChild(allTab);
+
+  Object.entries(data.categories).forEach(([cat, catData]) => {
+    const tab = document.createElement('div');
+    tab.className = 'tab';
+    const total = catData.pass + catData.fail + catData.warning;
+    tab.textContent = `${cat} (${total})`;
+    tab.dataset.cat = cat;
+    tab.onclick = () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      renderChecks(cat);
+    };
+    tabBar.appendChild(tab);
+  });
+
+  renderChecks('all');
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function renderChecks(filter) {
+  const container = document.getElementById('checksContainer');
+  container.innerHTML = '';
+  let checks = [];
+
+  if (filter === 'all') {
+    Object.values(allChecks).forEach(cat => checks.push(...cat.checks));
+    // Sort: fail first, then warning, then pass
+    checks.sort((a,b) => {
+      const order = {fail:0, warning:1, pass:2};
+      return order[a.status] - order[b.status];
+    });
+  } else {
+    checks = allChecks[filter]?.checks || [];
+  }
+
+  const icons = { pass: '✓', fail: '✗', warning: '⚠' };
+
+  checks.forEach(check => {
+    const card = document.createElement('div');
+    card.className = 'check-card';
+    card.innerHTML = `
+      <div class="check-icon ${check.status}">${icons[check.status]}</div>
+      <div>
+        <div class="check-name">${check.name}</div>
+        <div class="check-msg">${check.message}</div>
+        ${check.recommendation ? `<div class="check-rec">${check.recommendation}</div>` : ''}
+      </div>
+      <div><span class="status-pill ${check.status}">${check.status.toUpperCase()}</span></div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+// Allow Enter key
+document.getElementById('urlInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') startScan();
+});
+</script>
+</body>
+</html>
